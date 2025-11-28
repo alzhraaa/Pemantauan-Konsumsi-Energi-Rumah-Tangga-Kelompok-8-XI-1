@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Sistem Pemantauan Energi Rumah</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f9f9f9; }
+    h1, h3, h4 { color: #333; }
+    input[type="number"], input[type="text"] { width: 150px; padding: 5px; margin: 5px 0; }
+    button { padding: 5px 15px; margin-top: 10px; cursor: pointer; }
+    .device-row {
+      background: #fff;
+      padding: 10px;
+      margin-bottom: 15px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    table { border-collapse: collapse; width: 100%; margin-top: 10px; background: #fff; border-radius: 5px; overflow: hidden; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+    th { background: #4CAF50; color: white; }
+    .bar-container { background: #eee; border-radius: 5px; margin: 5px 0; width: 100%; height: 25px; }
+    .bar { height: 100%; border-radius: 5px; text-align: right; padding-right: 5px; color: white; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Sistem Pemantauan Energi Rumah</h1>
+
+  <label>Jumlah perangkat: </label>
+  <input type="number" id="jumlah" min="1">
+  <button onclick="buatForm()">Buat Form Perangkat</button>
+
+  <div id="formPerangkat" style="margin-top:20px;"></div>
+  <div id="hasil"></div>
+
+  <script>
+    let jumlahPerangkat = 0;
+
+    function buatForm() {
+      const jumlah = parseInt(document.getElementById("jumlah").value);
+      if (!jumlah || jumlah <= 0) return alert("Masukkan jumlah perangkat valid!");
+      jumlahPerangkat = jumlah;
+
+      const container = document.getElementById("formPerangkat");
+      container.innerHTML = "";
+
+      for (let i = 0; i < jumlah; i++) {
+        const div = document.createElement("div");
+        div.className = "device-row";
+        div.innerHTML = `
+          <h4>Perangkat ${i+1}</h4>
+          <label>Nama:</label> <input type="text" id="nama${i}" required><br>
+          <label>Watt:</label> <input type="number" id="watt${i}" required><br>
+          <label>Jam/hari:</label> <input type="number" id="jam${i}" required>
+        `;
+        container.appendChild(div);
+      }
+
+      const hariDiv = document.createElement("div");
+      hariDiv.innerHTML = `<label>Jumlah hari: </label><input type="number" id="hari" min="1" required>`;
+      container.appendChild(hariDiv);
+
+      const btn = document.createElement("button");
+      btn.innerText = "Hitung Konsumsi Energi";
+      btn.onclick = hitungEnergi;
+      container.appendChild(btn);
+    }
+
+    function hitungEnergi() {
+      let nama = [], watt = [], jam = [], kwh = [], total = 0;
+
+      for (let i = 0; i < jumlahPerangkat; i++) {
+        const n = document.getElementById(`nama${i}`).value;
+        const w = parseFloat(document.getElementById(`watt${i}`).value);
+        const j = parseFloat(document.getElementById(`jam${i}`).value);
+
+        if (!n || isNaN(w) || isNaN(j)) return alert("Isi semua data perangkat dengan benar!");
+
+        nama[i] = n;
+        watt[i] = w;
+        jam[i] = j;
+        kwh[i] = (w * j) / 1000;
+        total += kwh[i];
+      }
+
+      const hari = parseInt(document.getElementById("hari").value);
+      if (!hari || hari <= 0) return alert("Masukkan jumlah hari valid!");
+
+      const energi = total * hari;
+      const biaya = energi * 1444.70;
+      const karbon = energi * 0.85;
+
+      let html = "<h3>TABEL KONSUMSI ENERGI</h3>";
+      html += "<table><tr><th>Perangkat</th><th>Watt</th><th>Jam</th><th>kWh/hari</th></tr>";
+      for (let i = 0; i < jumlahPerangkat; i++) {
+        html += `<tr><td>${nama[i]}</td><td>${watt[i]}</td><td>${jam[i]}</td><td>${kwh[i].toFixed(2)}</td></tr>`;
+      }
+      html += `<tr><td colspan="3"><strong>Total</strong></td><td>${total.toFixed(2)}</td></tr></table>`;
+
+      html += "<h3>GRAFIK KONSUMSI</h3>";
+      for (let i = 0; i < jumlahPerangkat; i++) {
+        const barWidth = Math.min(kwh[i]*20, 100);
+        html += `
+          <div>${nama[i]} (${kwh[i].toFixed(2)} kWh)</div>
+          <div class="bar-container">
+            <div class="bar" style="width:${barWidth}%; background-color: hsl(${i*40},70%,50%)">${barWidth.toFixed(1)}%</div>
+          </div>
+        `;
+      }
+
+      html += "<h3>ANALISIS</h3>";
+      html += `Hasil untuk ${hari} hari:<br>`;
+      html += `Total Energi: ${energi.toFixed(2)} kWh<br>`;
+      html += `Biaya: Rp ${biaya.toFixed(2)}<br>`;
+      html += `Karbon: ${karbon.toFixed(2)} kg CO2<br>`;
+
+      let kategori = "";
+      if (total < 5) kategori = "EFISIEN";
+      else if (total < 10) kategori = "SEDANG";
+      else kategori = "BOROS";
+
+      html += `Kategori: <strong>${kategori}</strong><br>`;
+
+      html += "<h4>Tips Hemat Energi:</h4>";
+      if (kategori === "BOROS") {
+        html += "- Kurangi penggunaan perangkat besar.<br>";
+        html += "- Matikan perangkat saat tidak dipakai.<br>";
+        html += "- Gunakan AC / kipas seperlunya.<br>";
+      } else {
+        html += "- Matikan perangkat saat tidak dipakai.<br>";
+        html += "- Gunakan lampu LED.<br>";
+        html += "- Atur AC seperlunya.<br>";
+      }
+
+      document.getElementById("hasil").innerHTML = html;
+    }
+  </script>
+</body>
+</html>
